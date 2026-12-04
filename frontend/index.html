@@ -3,34 +3,25 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>JARVIS AI</title>
-<style>
-body {
-  background: #000;
-  color: #00ffff;
-  font-family: monospace;
-  text-align: center;
-  padding: 30px 15px;
-}
-h1 {
-  font-size: 35px;
-  text-shadow: 0 0 15px cyan;
-}
-button {
-  background: cyan;
-  border: none;
-  padding: 15px 30px;
-  font-weight: bold;
-}
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>J.A.R.V.I.S AI</title>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<h1>J.A.R.V.I.S</h1>
-<p>PERSONAL AI ASSISTANT</p>
-<h2>SYSTEM ONLINE</h2>
-<button onclick="alert('JARVIS is ready!')">
-ACTIVATE JARVIS
-</button>
+<main class="app">
+  <h1>J.A.R.V.I.S</h1>
+  <p class="subtitle">PERSONAL AI ASSISTANT</p>
+  <p class="status">● SYSTEM ONLINE</p>
+
+  <section id="chat" class="chat">
+    <div class="message bot">Hello! I am JARVIS. How can I help you?</div>
+  </section>
+
+  <form id="chatForm">
+    <input id="userInput" type="text" placeholder="Ask JARVIS anything..." autocomplete="off" required>
+    <button type="submit">SEND</button>
+  </form>
+</main>
+<script src="script.js"></script>
 </body>
 </html>
