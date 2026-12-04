@@ -2,26 +2,118 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>J.A.R.V.I.S AI</title>
-<link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#050d18">
+  <title>J.A.R.V.I.S | AI V1.0</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main class="app">
-  <h1>J.A.R.V.I.S</h1>
-  <p class="subtitle">PERSONAL AI ASSISTANT</p>
-  <p class="status">● SYSTEM ONLINE</p>
+  <main class="app">
 
-  <section id="chat" class="chat">
-    <div class="message bot">Hello! I am JARVIS. How can I help you?</div>
-  </section>
+    <header class="topbar">
+      <div class="brand">
+        <div class="monogram">J</div>
+        <div>
+          <h1>J.A.R.V.I.S</h1>
+          <p>JUST A RATHER VERY INTELLIGENT SYSTEM</p>
+        </div>
+      </div>
+      <div class="online-status">
+        <span class="green-dot"></span>
+        <span>SYSTEM<br>ONLINE</span>
+      </div>
+    </header>
 
-  <form id="chatForm">
-    <input id="userInput" type="text" placeholder="Ask JARVIS anything..." autocomplete="off" required>
-    <button type="submit">SEND</button>
-  </form>
-</main>
-<script src="script.js"></script>
+    <div class="section-label">
+      <span>AI CORE INTERFACE</span>
+      <span>MK-01</span>
+    </div>
+
+    <section class="core-section">
+      <div class="core-ring" id="coreRing">
+        <div class="ring ring-one"></div>
+        <div class="ring ring-two"></div>
+        <div class="ring ring-three"></div>
+        <div class="ring ring-four"></div>
+        <div class="core-center">
+          <span class="core-j">J</span>
+        </div>
+      </div>
+      <div class="core-name">J.A.R.V.I.S</div>
+      <div class="core-subtitle">AI CORE ACTIVE</div>
+      <div class="command-status">
+        <span class="green-dot"></span>
+        <span id="coreStatus">AWAITING YOUR COMMAND</span>
+      </div>
+    </section>
+
+    <section class="telemetry">
+      <div class="telemetry-item">
+        <span>SYSTEM</span>
+        <strong>ONLINE</strong>
+      </div>
+      <div class="telemetry-item">
+        <span>VOICE</span>
+        <strong id="voiceTelemetry">READY</strong>
+      </div>
+      <div class="telemetry-item">
+        <span>AI LINK</span>
+        <strong>ACTIVE</strong>
+      </div>
+    </section>
+
+    <section class="channel">
+      <header class="channel-header">
+        <div class="channel-title">
+          <span class="cyan-dot"></span>
+          <span>COMMUNICATION CHANNEL</span>
+        </div>
+        <span class="channel-id">CH-01</span>
+      </header>
+
+      <div class="message-log" id="messageLog" aria-live="polite">
+        <div class="message assistant-message">
+          <span class="message-tag">J.A.R.V.I.S</span>
+          Hello! I am JARVIS. Ready to assist you.
+        </div>
+      </div>
+
+      <form class="command-form" id="commandForm">
+        <input
+          id="commandInput"
+          type="text"
+          placeholder="Enter your command..."
+          autocomplete="off"
+          aria-label="Enter your command"
+          required
+        >
+        <button class="mic-button" id="micButton" type="button"
+          aria-label="Start voice input" title="Voice input">
+          <span>🎙</span>
+        </button>
+        <button class="send-button" type="submit"
+          aria-label="Send command" title="Send">
+          <span>➤</span>
+        </button>
+      </form>
+
+      <footer class="channel-footer">
+        <span class="voice-ready">
+          <span class="green-dot"></span>
+          <span id="voiceStatus">VOICE SYSTEM READY</span>
+        </span>
+        <button id="voiceToggle" class="voice-toggle" type="button"
+          aria-pressed="true">VOICE ON</button>
+      </footer>
+    </section>
+
+    <footer class="bottom-footer">
+      <span>STARK INDUSTRIES TECHNOLOGY</span>
+      <span>JARVIS AI V1.0</span>
+    </footer>
+
+  </main>
+  <script src="script.js"></script>
 </body>
 </html>
