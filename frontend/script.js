@@ -10,7 +10,10 @@ if (!API_KEY) {
 }
 
 // 2. SMART MODELS
-const MODELS = ["gemini-3.8-flash"];
+const MODELS = [
+    "gemini-3.8-flash",
+    "gemini-3.5-flash"
+];
 const chat = document.getElementById("chat");
 const input = document.getElementById("msg");
 const micBtn = document.getElementById("mic-btn");
