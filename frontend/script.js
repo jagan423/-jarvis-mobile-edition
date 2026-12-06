@@ -1,192 +1,288 @@
-// J.A.R.V.I.S Mobile Edition - Episode 04
-// Voice Assistant
+
+// =====================================
+// J.A.R.V.I.S MOBILE EDITION
+// TELUGU AI VOICE ASSISTANT
+// =====================================
 
 // 1. API KEY
 let API_KEY = localStorage.getItem("jarvis_key");
 
 if (!API_KEY) {
-    API_KEY = prompt("Enter your Gemini API Key:");
-    if (API_KEY) localStorage.setItem("jarvis_key", API_KEY);
+    API_KEY = prompt("Enter Gemini API Key:");
+
+    if (API_KEY) {
+        localStorage.setItem("jarvis_key", API_KEY);
+    }
 }
 
-// 2. SMART MODELS
-const MODELS = [
-    "gemini-3.8-flash",
-    "gemini-3.5-flash"
-];
+// 2. ELEMENTS
 const chat = document.getElementById("chat");
 const input = document.getElementById("msg");
+const sendBtn = document.getElementById("send");
 const micBtn = document.getElementById("mic-btn");
+const voiceBtn = document.getElementById("voice-toggle");
 
-// 3. GEMINI AI BRAIN
-async function callGemini(promptText) {
-    let lastError;
+let voiceEnabled = true;
+let busy = false;
 
-    for (const model of MODELS) {
-        try {
-            const response = await fetch(
-                `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${API_KEY}`,
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body:JSON.stringify({
-    systemInstruction: {
-        parts: [{
-            text: `You are J.A.R.V.I.S, a friendly Telugu female AI assistant.
+// 3. DISPLAY CHAT
+function add(text, type = "ai") {
+    const div = document.createElement("div");
+    div.className = "msg " + type;
+    div.textContent = text;
 
-LANGUAGE RULES:
-1. Always understand Telugu and English.
-2. Always reply in natural Telugu.
-3. Write all Telugu replies using English letters (Roman Telugu).
-4. Never use Telugu, Hindi, Marathi or Devanagari scripts.
-5. Example: Namaskaram! Meeru ela unnaru?
-6. Use simple, friendly, natural Telugu.
-7. Never reply in Hindi or Marathi.`
-        }]
-    },
-    contents: [{
-        parts: [{
-            text: promptText
-        }]
-    }]
-})
-            
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
 
-            const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(data.error?.message || "API Error");
-            }
-
-            return data.candidates[0].content.parts
-                .map(part => part.text || "")
-                .join("");
-
-        } catch (error) {
-            lastError = error;
-        }
-    }
-
-    throw lastError;
+    return div;
 }
 
-// 4. ASK JARVIS
+// 4. GEMINI AI
+async function callGemini(promptText) {
+
+    if (!API_KEY) {
+        throw new Error("API key missing. Refresh and enter your key.");
+    }
+
+    const response = await fetch(
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=" + encodeURIComponent(API_KEY),
+        {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                systemInstruction: {
+                    parts: [{
+                        text: `You are J.A.R.V.I.S, a friendly Telugu assistant.
+
+Always reply in natural Telugu using English alphabet only.
+Use Roman Telugu.
+Never use Devanagari, Hindi or Marathi.
+Example: Namaskaram! Meeru ela unnaru?
+Understand Telugu and English.
+Be friendly, intelligent and helpful.`
+                    }]
+                },
+                contents: [{
+                    role: "user",
+                    parts: [{
+                        text: promptText
+                    }]
+                }]
+            })
+        }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        throw new Error(
+            data.error?.message || "Gemini API error"
+        );
+    }
+
+    const answer = data.candidates?.[0]?.content?.parts
+        ?.map(part => part.text || "")
+        .join("");
+
+    if (!answer) {
+        throw new Error("AI returned an empty response.");
+    }
+
+    return answer;
+}
+
+// 5. ASK JARVIS
 async function askGemini(promptText) {
-    add("J.A.R.V.I.S: Thinking...", "ai");
+
+    if (busy) return;
+
+    busy = true;
+
+    const message = add(
+        "J.A.R.V.I.S: Thinking...",
+        "ai"
+    );
+
+    if (sendBtn) sendBtn.disabled = true;
 
     try {
         const reply = await callGemini(promptText);
 
-        chat.lastChild.innerText = "J.A.R.V.I.S: " + reply;
+        message.textContent = "J.A.R.V.I.S: " + reply;
 
-        speak(reply);
-
-    } catch (error) {
-        chat.lastChild.innerText =
-            "J.A.R.V.I.S: ERROR - " + error.message;
-    }
-}
-
-// 5. SPEECH RECOGNITION
-const SR =
-    window.SpeechRecognition ||
-    window.webkitSpeechRecognition;
-
-let rec = null;
-
-if (SR) {
-    rec = new SR();
-    rec.lang = "te-IN";
-    rec.continuous = false;
-    rec.interimResults = false;
-
-    rec.onresult = (event) => {
-        const text = event.results[0][0].transcript;
-
-        add("YOU: " + text, "user");
-
-        askGemini(text);
-    };
-
-    rec.onerror = (event) => {
-        add("MIC ERROR: " + event.error, "ai");
-    };
-
-    rec.onend = () => {
-        if (micBtn) micBtn.innerText = "🎙️";
-    };
-}
-
-if (micBtn) {
-    micBtn.onclick = () => {
-        if (!rec) {
-            add("Speech recognition is not supported.", "ai");
-            return;
+        if (voiceEnabled) {
+            speak(reply);
         }
 
-        rec.start();
-        micBtn.innerText = "LISTENING...";
-    };
-}
+    } catch (error) {
 
-// 6. TEXT TO SPEECH
-// ===== TELUGU FEMALE VOICE =====
+        message.textContent =
+            "J.A.R.V.I.S ERROR: " + error.message;
 
-let voices = [];
+        console.error(error);
 
-function loadVoices() {
-    voices = speechSynthesis.getVoices();
-}
-
-loadVoices();
-speechSynthesis.onvoiceschanged = loadVoices;
-
-function speak(text) {
-    speechSynthesis.cancel();
-
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = "te-IN";
-    u.rate = 0.90;
-    u.pitch = 1.15;
-    u.volume = 1;
-
-    const telugu = voices.filter(v =>
-        v.lang.toLowerCase().startsWith("te")
-    );
-
-    const female = telugu.find(v =>
-        /female|woman|lekha/i.test(v.name)
-    );
-
-    if (female || telugu[0]) {
-        u.voice = female || telugu[0];
+    } finally {
+        busy = false;
+        if (sendBtn) sendBtn.disabled = false;
     }
-
-    speechSynthesis.speak(u);
 }
-// 7. TEXT SEND BUTTON
-document.getElementById("send").onclick = () => {
+
+// 6. SEND TEXT
+function sendMessage() {
+
+    if (!input) return;
+
     const text = input.value.trim();
 
-    if (!text) return;
+    if (!text || busy) return;
 
     add("YOU: " + text, "user");
 
     input.value = "";
 
     askGemini(text);
-};
-
-// 8. CHAT DISPLAY
-function add(text, type) {
-    const div = document.createElement("div");
-
-    div.className = "msg " + type;
-    div.innerText = text;
-
-    chat.appendChild(div);
-
-    chat.scrollTop = chat.scrollHeight;
 }
+
+if (sendBtn) {
+    sendBtn.addEventListener("click", sendMessage);
+}
+
+if (input) {
+    input.addEventListener("keydown", function(event) {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            sendMessage();
+        }
+    });
+}
+
+// 7. TELUGU SPEECH RECOGNITION
+const SpeechRecognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+let recognition = null;
+let listening = false;
+
+if (SpeechRecognition) {
+
+    recognition = new SpeechRecognition();
+
+    recognition.lang = "te-IN";
+    recognition.continuous = false;
+    recognition.interimResults = false;
+
+    recognition.onstart = function() {
+        listening = true;
+        if (micBtn) micBtn.textContent = "🔴";
+    };
+
+    recognition.onresult = function(event) {
+
+        const spokenText =
+            event.results[0][0].transcript;
+
+        if (input) input.value = spokenText;
+
+        add("YOU: " + spokenText, "user");
+
+        askGemini(spokenText);
+    };
+
+    recognition.onerror = function(event) {
+
+        add("MIC ERROR: " + event.error, "ai");
+    };
+
+    recognition.onend = function() {
+
+        listening = false;
+
+        if (micBtn) micBtn.textContent = "🎙️";
+    };
+}
+
+// 8. MICROPHONE BUTTON
+if (micBtn) {
+
+    micBtn.addEventListener("click", function() {
+
+        if (!recognition) {
+            add(
+                "Speech recognition is not supported. Try Chrome.",
+                "ai"
+            );
+            return;
+        }
+
+        if (listening) return;
+
+        try {
+            recognition.start();
+        } catch (error) {
+            add("MIC ERROR: " + error.message, "ai");
+        }
+    });
+}
+
+// 9. TELUGU TEXT TO SPEECH
+let voices = [];
+
+function loadVoices() {
+    voices = speechSynthesis.getVoices();
+}
+
+if ("speechSynthesis" in window) {
+
+    loadVoices();
+
+    speechSynthesis.onvoiceschanged = loadVoices;
+}
+
+function speak(text) {
+
+    if (!voiceEnabled || !("speechSynthesis" in window)) {
+        return;
+    }
+
+    speechSynthesis.cancel();
+
+    const utterance =
+        new SpeechSynthesisUtterance(text);
+
+    utterance.lang = "te-IN";
+    utterance.rate = 0.88;
+    utterance.pitch = 1.12;
+    utterance.volume = 1;
+
+    const teluguVoice = voices.find(v =>
+        v.lang.toLowerCase().startsWith("te")
+    );
+
+    if (teluguVoice) {
+        utterance.voice = teluguVoice;
+    }
+
+    speechSynthesis.speak(utterance);
+}
+
+// 10. VOICE ON/OFF
+if (voiceBtn) {
+
+    voiceBtn.addEventListener("click", function() {
+
+        voiceEnabled = !voiceEnabled;
+
+        voiceBtn.textContent = voiceEnabled
+            ? "◉ VOICE ON"
+            : "◉ VOICE OFF";
+
+        if (!voiceEnabled) {
+            speechSynthesis.cancel();
+        }
+    });
+}
+
+console.log("J.A.R.V.I.S SYSTEM READY");
