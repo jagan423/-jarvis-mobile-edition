@@ -82,7 +82,7 @@ let rec = null;
 
 if (SR) {
     rec = new SR();
-    rec.lang = "en-US";
+    rec.lang = "te-IN";
     rec.continuous = false;
     rec.interimResults = false;
 
@@ -116,6 +116,8 @@ if (micBtn) {
 }
 
 // 6. TEXT TO SPEECH
+// ===== TELUGU FEMALE VOICE =====
+
 let voices = [];
 
 function loadVoices() {
@@ -123,26 +125,31 @@ function loadVoices() {
 }
 
 loadVoices();
-
 speechSynthesis.onvoiceschanged = loadVoices;
 
 function speak(text) {
     speechSynthesis.cancel();
 
-    const utterance = new SpeechSynthesisUtterance(text);
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "te-IN";
+    u.rate = 0.90;
+    u.pitch = 1.15;
+    u.volume = 1;
 
-    utterance.rate = 1.05;
-    utterance.pitch = 0.85;
-
-    const voice = voices.find(v =>
-        v.lang.startsWith("en")
+    const telugu = voices.filter(v =>
+        v.lang.toLowerCase().startsWith("te")
     );
 
-    if (voice) utterance.voice = voice;
+    const female = telugu.find(v =>
+        /female|woman|lekha/i.test(v.name)
+    );
 
-    speechSynthesis.speak(utterance);
+    if (female || telugu[0]) {
+        u.voice = female || telugu[0];
+    }
+
+    speechSynthesis.speak(u);
 }
-
 // 7. TEXT SEND BUTTON
 document.getElementById("send").onclick = () => {
     const text = input.value.trim();
