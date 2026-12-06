@@ -1,77 +1,160 @@
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>J.A.R.V.I.S</title>
-<link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#020b13">
+  <meta name="description" content="J.A.R.V.I.S Personal AI Assistant">
+  <title>J.A.R.V.I.S | Personal AI</title>
+  <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
 
-<header>
-  <h1>J.A.R.V.I.S</h1>
-  <p>PERSONAL AI ASSISTANT</p>
-</header>
+  <!-- HEADER -->
+  <header class="header">
+    <h1>J.A.R.V.I.S</h1>
+    <p>PERSONAL AI ASSISTANT</p>
+  </header>
 
-<div class="core">
-  <div class="ring r1"></div>
-  <div class="ring r2"></div>
-  <div class="center"></div>
-</div>
+  <!-- AI CORE -->
+  <section class="hero">
+    <div class="core">
+      <div class="ring r1"></div>
+      <div class="ring r2"></div>
+      <div class="ring r3"></div>
+      <div class="center">J</div>
+    </div>
 
-<p class="core-text">SYSTEM READY</p>
+    <p class="core-text">
+      <span class="pulse-dot">●</span>
+      AWAITING YOUR COMMAND
+    </p>
+  </section>
 
-<div class="status">
-  <h2>SYSTEM DIAGNOSTICS</h2>
+  <!-- SYSTEM STATUS -->
+  <section class="status-bar">
+    <div class="status-item">
+      <span>SYSTEM</span>
+      <b id="system-status">ONLINE</b>
+    </div>
 
-  <div class="row">
-    <span>AI ENGINE</span>
-    <b class="on">● OPERATIONAL</b>
-  </div>
+    <div class="status-item">
+      <span>VOICE</span>
+      <b id="voice-status">READY</b>
+    </div>
 
-  <div class="row">
-    <span>CONNECTION</span>
-    <b class="on">● ONLINE</b>
-  </div>
+    <div class="status-item">
+      <span>AI LINK</span>
+      <b id="ai-status">ACTIVE</b>
+    </div>
+  </section>
 
-  <div class="row">
-    <span>VOICE INTERFACE</span>
-    <b class="on">● READY</b>
-  </div>
+  <!-- COMMUNICATION CHANNEL -->
+  <main class="communication">
 
-  <div class="row">
-    <span>LONG-TERM MEMORY</span>
-    <b class="on">● ACTIVE</b>
-  </div>
-</div>
+    <div class="channel-header">
+      <h2>● COMMUNICATION CHANNEL</h2>
+      <span>CH-01</span>
+    </div>
 
-<div class="chat" id="chat"></div>
+    <!-- CHAT -->
+    <div class="chat" id="chat" aria-live="polite">
+    </div>
 
-<div class="input-area">
-  <input id="msg"
-    placeholder="Enter a command for J.A.R.V.I.S...">
+    <!-- LANGUAGE AND VOICE SETTINGS -->
+    <section class="voice-settings">
 
-  <button id="send">EXECUTE</button>
+      <div class="setting">
+        <label for="language-select">LANGUAGE</label>
+        <select id="language-select">
+          <option value="te-IN">తెలుగు (Telugu)</option>
+          <option value="en-IN">English</option>
+          <option value="auto">AUTO DETECT</option>
+        </select>
+      </div>
 
-  <button id="mic-btn" aria-label="Activate voice input">
-    🎙️
-  </button>
+      <div class="setting">
+        <label for="voice-select">VOICE TYPE</label>
+        <select id="voice-select">
+          <option value="female">FEMALE</option>
+          <option value="male">MALE</option>
+        </select>
+      </div>
 
-  <button id="cam-btn" aria-label="Analyze image">
-    📷
-  </button>
+      <div class="setting">
+        <label for="voice-speed">VOICE SPEED</label>
+        <select id="voice-speed">
+          <option value="0.8">SLOW</option>
+          <option value="1" selected>NORMAL</option>
+          <option value="1.2">FAST</option>
+        </select>
+      </div>
 
-  <button id="clear-btn">CLEAR MEMORY</button>
+    </section>
 
-  <input
-    id="img-input"
-    type="file"
-    accept="image/*"
-    style="display:none"
-  >
-</div>
+    <!-- COMMAND INPUT -->
+    <div class="input-area">
 
-<script src="script.js"></script>
+      <input
+        id="msg"
+        type="text"
+        placeholder="Enter your command..."
+        autocomplete="off"
+      >
+
+      <button id="mic-btn" type="button"
+        aria-label="Start voice recognition">
+        🎙️
+      </button>
+
+      <button id="send" type="button"
+        aria-label="Send command">
+        ➤
+      </button>
+
+      <button id="cam-btn" type="button"
+        aria-label="Analyze image">
+        📷
+      </button>
+
+      <input
+        id="img-input"
+        type="file"
+        accept="image/*"
+        capture="environment"
+        hidden
+      >
+
+    </div>
+
+    <!-- VOICE CONTROL -->
+    <div class="voice-control">
+      <span id="voice-message">VOICE SYSTEM READY</span>
+
+      <button id="voice-toggle" type="button">
+        ◉ VOICE ON
+      </button>
+    </div>
+
+    <!-- MEMORY CONTROL -->
+    <div class="memory-control">
+      <span>LONG-TERM MEMORY</span>
+      <button id="clear-btn" type="button">
+        CLEAR MEMORY
+      </button>
+    </div>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <span>STARK INDUSTRIES TECHNOLOGY</span>
+    <span>JARVIS AI · V2.0</span>
+  </footer>
+
+  <script src="script.js"></script>
+
 </body>
 </html>
