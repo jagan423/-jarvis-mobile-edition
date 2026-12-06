@@ -31,15 +31,28 @@ async function callGemini(promptText) {
                     headers: {
                         "Content-Type": "application/json"
                     },
-                    body: JSON.stringify({
-                        contents: [{
-                            parts: [{
-                                text: promptText
-                            }]
-                        }]
-                    })
-                }
-            );
+                    body:JSON.stringify({
+    systemInstruction: {
+        parts: [{
+            text: `You are J.A.R.V.I.S, a friendly Telugu female AI assistant.
+
+LANGUAGE RULES:
+1. Always understand Telugu and English.
+2. Always reply in natural Telugu.
+3. Write all Telugu replies using English letters (Roman Telugu).
+4. Never use Telugu, Hindi, Marathi or Devanagari scripts.
+5. Example: Namaskaram! Meeru ela unnaru?
+6. Use simple, friendly, natural Telugu.
+7. Never reply in Hindi or Marathi.`
+        }]
+    },
+    contents: [{
+        parts: [{
+            text: promptText
+        }]
+    }]
+})
+            
 
             const data = await response.json();
 
