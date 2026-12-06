@@ -1,23 +1,32 @@
 
 /* =========================================
    J.A.R.V.I.S MOBILE EDITION
-   EPISODE 05 + EPISODE 06
+   EPISODE 05 + 06 + VOICE SETTINGS
    MEMORY + VISION + 15 TOOLS
 ========================================= */
 
-// 1. GEMINI API KEY
+// 1. GEMINI API
 let API_KEY = localStorage.getItem("jarvis_key");
 
 if (!API_KEY) {
   API_KEY = prompt("Enter your Gemini API Key:");
-  if (API_KEY) localStorage.setItem("jarvis_key", API_KEY);
+  if (API_KEY) localStorage.setItem("jarvis_key", API_KEY.trim());
 }
 
-// Keep the model list configurable.
-const MODELS = ["gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-flash-latest"];
+const MODELS = [
+  "gemini-3.8-flash",
+  "gemini-3.5-flash-lite"
+];
 
-// 2. MEMORY SYSTEM
-let MEMORY = JSON.parse(localStorage.getItem("jarvis_memory") || "[]");
+// 2. MEMORY
+let MEMORY = [];
+
+try {
+  MEMORY = JSON.parse(localStorage.getItem("jarvis_memory") || "[]");
+  if (!Array.isArray(MEMORY)) MEMORY = [];
+} catch {
+  MEMORY = [];
+}
 
 function saveMemory() {
   localStorage.setItem("jarvis_memory", JSON.stringify(MEMORY));
@@ -32,7 +41,18 @@ const camBtn = document.getElementById("cam-btn");
 const imgInput = document.getElementById("img-input");
 const sendBtn = document.getElementById("send");
 
+// Voice settings
+const languageSelect = document.getElementById("language-select");
+const voiceSelect = document.getElementById("voice-select");
+const voiceSpeed = document.getElementById("voice-speed");
+const voiceToggle = document.getElementById("voice-toggle");
+const voiceMessage = document.getElementById("voice-message");
+
+let voiceEnabled = localStorage.getItem("jarvis_voice_enabled") !== "false";
+
 function add(message, who) {
+  if (!chat) return null;
+
   const div = document.createElement("div");
   div.className = "msg " + who;
   div.innerText = message;
@@ -41,7 +61,7 @@ function add(message, who) {
   return div;
 }
 
-// Restore previous conversations
+// Restore memory
 MEMORY.forEach(m => {
   add(
     (m.role === "user" ? "YOU: " : "J.A.R.V.I.S: ") + m.text,
@@ -49,32 +69,125 @@ MEMORY.forEach(m => {
   );
 });
 
-// 4. VOICE OUTPUT
+// 4. LANGUAGE AND VOICE
 let voices = [];
 
 function loadVoices() {
+  if (!("speechSynthesis" in window)) return;
   voices = speechSynthesis.getVoices();
 }
 
-loadVoices();
-speechSynthesis.onvoiceschanged = loadVoices;
+if ("speechSynthesis" in window) {
+  loadVoices();
+  speechSynthesis.onvoiceschanged = loadVoices;
+}
+
+function selectedLanguage() {
+  const choice = languageSelect?.value || "auto";
+
+  if (choice !== "auto") return choice;
+
+  return "en-IN";
+}
+
+function detectLanguage(text) {
+  if (languageSelect?.value === "te-IN") return "te-IN";
+  if (languageSelect?.value === "en-IN") return "en-IN";
+
+  // Auto detect Telugu script
+  if (/[\u0C00-\u0C7F]/.test(text)) return "te-IN";
+
+  return "en-IN";
+}
+
+function chooseVoice(lang) {
+  const languageCode = lang.toLowerCase().split("-")[0];
+  const preferred = voiceSelect?.value || "female";
+
+  const matching = voices.filter(v =>
+    v.lang.toLowerCase().startsWith(languageCode)
+  );
+
+  if (!matching.length) return null;
+
+  const genderWords = preferred === "male"
+    ? ["male", "man", "david", "ravi", "heera"]
+    : ["female", "woman", "zira", "samantha", "susan", "google"];
+
+  return matching.find(v =>
+    genderWords.some(word => v.name.toLowerCase().includes(word))
+  ) || matching[0];
+}
 
 function speak(text) {
-  if (!("speechSynthesis" in window)) return;
+  if (!voiceEnabled || !("speechSynthesis" in window)) return;
 
   speechSynthesis.cancel();
 
+  const lang = detectLanguage(text);
   const utterance = new SpeechSynthesisUtterance(text);
-  utterance.rate = 1.05;
-  utterance.pitch = 0.9;
 
-  const voice = voices.find(v => v.lang.startsWith("en"));
+  utterance.lang = lang;
+  utterance.rate = Number(voiceSpeed?.value || 1);
+  utterance.pitch = voiceSelect?.value === "male" ? 0.85 : 1.05;
+
+  const voice = chooseVoice(lang);
   if (voice) utterance.voice = voice;
 
   speechSynthesis.speak(utterance);
 }
 
-// 5. TOOL ROUTER - 15 TOOLS
+function updateVoiceStatus() {
+  if (voiceMessage) {
+    voiceMessage.innerText = voiceEnabled
+      ? "VOICE SYSTEM: ON"
+      : "VOICE SYSTEM: OFF";
+  }
+
+  if (voiceToggle) {
+    if (voiceToggle.type === "checkbox") {
+      voiceToggle.checked = voiceEnabled;
+    }
+  }
+}
+
+if (voiceToggle) {
+  voiceToggle.addEventListener("change", () => {
+    voiceEnabled = voiceToggle.type === "checkbox"
+      ? voiceToggle.checked
+      : !voiceEnabled;
+
+    localStorage.setItem("jarvis_voice_enabled", voiceEnabled);
+    if (!voiceEnabled && "speechSynthesis" in window) {
+      speechSynthesis.cancel();
+    }
+    updateVoiceStatus();
+  });
+}
+
+[languageSelect, voiceSelect, voiceSpeed].forEach(element => {
+  if (element) {
+    element.addEventListener("change", () => {
+      localStorage.setItem("jarvis_language", languageSelect?.value || "auto");
+      localStorage.setItem("jarvis_voice", voiceSelect?.value || "female");
+      localStorage.setItem("jarvis_speed", voiceSpeed?.value || "1");
+    });
+  }
+});
+
+// Restore settings
+if (languageSelect) {
+  languageSelect.value = localStorage.getItem("jarvis_language") || "auto";
+}
+if (voiceSelect) {
+  voiceSelect.value = localStorage.getItem("jarvis_voice") || "female";
+}
+if (voiceSpeed) {
+  voiceSpeed.value = localStorage.getItem("jarvis_speed") || "1";
+}
+updateVoiceStatus();
+
+// 5. 15 TOOLS
 async function handleTools(text) {
   const t = text.toLowerCase().trim();
 
@@ -126,6 +239,7 @@ async function handleTools(text) {
 
     setTimeout(() => {
       speak(`Timer completed! ${amount} ${unit} finished, Boss.`);
+      alert("J.A.R.V.I.S: Timer completed!");
     }, amount * factor);
 
     return `Timer set for ${amount} ${unit}, Boss.`;
@@ -141,7 +255,7 @@ async function handleTools(text) {
       (Math.random() < 0.5 ? "Heads" : "Tails");
   }
 
-  // TOOL 5: RANDOM JOKE
+  // TOOL 5: JOKE
   if (t.includes("joke")) {
     try {
       const r = await fetch("https://official-joke-api.appspot.com/random_joke");
@@ -152,7 +266,7 @@ async function handleTools(text) {
     }
   }
 
-  // TOOL 6: DAILY QUOTE
+  // TOOL 6: QUOTE
   if (t.includes("quote") || t.includes("motivation")) {
     try {
       const r = await fetch("https://zenquotes.io/api/random");
@@ -183,7 +297,7 @@ async function handleTools(text) {
     }
   }
 
-  // TOOL 8: TELUGU TRANSLATOR
+  // TOOL 8: TRANSLATOR
   if (t.includes("translate")) {
     const q = text.replace(/translate( this)?/i, "").trim() || "hello";
 
@@ -200,7 +314,7 @@ async function handleTools(text) {
     }
   }
 
-  // TOOL 9: CURRENCY EXCHANGE
+  // TOOL 9: CURRENCY
   if (t.includes("currency") || t.includes("exchange rate")) {
     try {
       const r = await fetch("https://open.er-api.com/v6/latest/USD");
@@ -239,7 +353,7 @@ async function handleTools(text) {
     return "Your generated password is: " + password;
   }
 
-  // TOOL 12: WIKIPEDIA SEARCH
+  // TOOL 12: WIKIPEDIA
   if (t.includes("wikipedia") || t.includes("search wiki")) {
     const q = text.replace(/wikipedia|search wiki/i, "").trim();
 
@@ -269,7 +383,7 @@ async function handleTools(text) {
     return "Opening Google, Boss.";
   }
 
-  // TOOL 14: PLAY YOUTUBE SONGS
+  // TOOL 14: YOUTUBE SEARCH
   if (t.includes("play ") || t.includes("youtube ")) {
     const q = text.replace(/play |youtube (search )?/i, "").trim();
 
@@ -283,7 +397,7 @@ async function handleTools(text) {
     }
   }
 
-  // TOOL 15: CRYPTO PRICE
+  // TOOL 15: BITCOIN PRICE
   if (t.includes("bitcoin") || t.includes("crypto price")) {
     try {
       const r = await fetch(
@@ -300,16 +414,16 @@ async function handleTools(text) {
   return null;
 }
 
-// 6. GEMINI BRAIN WITH MEMORY
+// 6. GEMINI AI
 async function callGemini(promptText) {
   if (!API_KEY) throw new Error("Gemini API key is missing.");
 
-  const contents = MEMORY.slice(-12).map(m => ({
+  const history = MEMORY.slice(-12).map(m => ({
     role: m.role,
     parts: [{ text: m.text }]
   }));
 
-  contents.push({
+  history.push({
     role: "user",
     parts: [{ text: promptText }]
   });
@@ -319,11 +433,21 @@ async function callGemini(promptText) {
   for (const model of MODELS) {
     try {
       const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${API_KEY}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
         {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ contents })
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": API_KEY
+          },
+          body: JSON.stringify({
+            system_instruction: {
+              parts: [{
+                text: "You are J.A.R.V.I.S, a helpful personal AI assistant. Address the user as Boss. Reply in the language the user uses."
+              }]
+            },
+            contents: history
+          })
         }
       );
 
@@ -333,9 +457,13 @@ async function callGemini(promptText) {
         throw new Error(data.error?.message || "Gemini request failed");
       }
 
-      return data.candidates[0].content.parts
-        .map(part => part.text || "")
+      const reply = data.candidates?.[0]?.content?.parts
+        ?.map(part => part.text || "")
         .join("\n");
+
+      if (!reply) throw new Error("Gemini returned an empty response.");
+
+      return reply;
     } catch (e) {
       lastError = e;
     }
@@ -344,7 +472,7 @@ async function callGemini(promptText) {
   throw lastError || new Error("Gemini unavailable.");
 }
 
-// 7. SMART ASK SYSTEM
+// 7. SMART ASK
 async function askGemini(promptText) {
   const responseBox = add("J.A.R.V.I.S: Thinking...", "ai");
 
@@ -357,31 +485,46 @@ async function askGemini(promptText) {
 
     MEMORY.push({ role: "user", text: promptText });
     MEMORY.push({ role: "model", text: reply });
+
+    // Keep recent memory limited
+    MEMORY = MEMORY.slice(-40);
     saveMemory();
 
-    responseBox.innerText = "J.A.R.V.I.S: " + reply;
+    if (responseBox) {
+      responseBox.innerText = "J.A.R.V.I.S: " + reply;
+    }
+
     speak(reply);
   } catch (e) {
-    responseBox.innerText = "J.A.R.V.I.S: ERROR - " + e.message;
+    if (responseBox) {
+      responseBox.innerText = "J.A.R.V.I.S: ERROR - " + e.message;
+    }
   }
 }
 
-// 8. CAMERA & VISION ENGINE
+// 8. CAMERA AND VISION
 if (camBtn && imgInput) {
   camBtn.onclick = () => imgInput.click();
 
   imgInput.onchange = () => {
-    const file = imgInput.files[0];
+    const file = imgInput.files?.[0];
     if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      add("SYSTEM: Please select an image file.", "ai");
+      return;
+    }
 
     const reader = new FileReader();
 
     reader.onload = () => {
       const base64 = reader.result.split(",")[1];
-      const question = input.value.trim() || "What do you see in this image?";
+      const question = input?.value.trim() ||
+        "What do you see in this image? Explain it.";
 
       add("YOU: [IMAGE] " + question, "user");
-      input.value = "";
+
+      if (input) input.value = "";
 
       askVision(base64, file.type, question);
       imgInput.value = "";
@@ -403,15 +546,23 @@ async function askVision(base64, mime, question) {
     for (const model of MODELS) {
       try {
         const r = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${API_KEY}`,
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
           {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": API_KEY
+            },
             body: JSON.stringify({
               contents: [{
                 parts: [
                   { text: question },
-                  { inline_data: { mime_type: mime, data: base64 } }
+                  {
+                    inline_data: {
+                      mime_type: mime,
+                      data: base64
+                    }
+                  }
                 ]
               }]
             })
@@ -424,10 +575,11 @@ async function askVision(base64, mime, question) {
           throw new Error(d.error?.message || "Vision request failed");
         }
 
-        reply = d.candidates[0].content.parts
-          .map(part => part.text || "")
+        reply = d.candidates?.[0]?.content?.parts
+          ?.map(part => part.text || "")
           .join("\n");
-        break;
+
+        if (reply) break;
       } catch (e) {
         lastError = e;
       }
@@ -437,12 +589,18 @@ async function askVision(base64, mime, question) {
 
     MEMORY.push({ role: "user", text: "[IMAGE] " + question });
     MEMORY.push({ role: "model", text: reply });
+    MEMORY = MEMORY.slice(-40);
     saveMemory();
 
-    responseBox.innerText = "J.A.R.V.I.S: " + reply;
+    if (responseBox) {
+      responseBox.innerText = "J.A.R.V.I.S: " + reply;
+    }
+
     speak(reply);
   } catch (e) {
-    responseBox.innerText = "J.A.R.V.I.S: ERROR - " + e.message;
+    if (responseBox) {
+      responseBox.innerText = "J.A.R.V.I.S: ERROR - " + e.message;
+    }
   }
 }
 
@@ -452,11 +610,13 @@ const SpeechRecognition =
 
 if (SpeechRecognition && micBtn) {
   const recognition = new SpeechRecognition();
-  recognition.lang = "en-US";
+
   recognition.continuous = false;
+  recognition.interimResults = false;
 
   recognition.onresult = event => {
     const command = event.results[0][0].transcript;
+
     add("YOU: " + command, "user");
     askGemini(command);
   };
@@ -465,20 +625,31 @@ if (SpeechRecognition && micBtn) {
     micBtn.innerText = "🎙️";
   };
 
-  recognition.onerror = () => {
+  recognition.onerror = event => {
     micBtn.innerText = "🎙️";
+    add("SYSTEM: Microphone error - " + event.error, "ai");
   };
 
   micBtn.onclick = () => {
-    recognition.start();
+    recognition.lang = selectedLanguage();
     micBtn.innerText = "LISTENING...";
+
+    try {
+      recognition.start();
+    } catch {
+      micBtn.innerText = "🎙️";
+    }
+  };
+} else if (micBtn) {
+  micBtn.onclick = () => {
+    add("SYSTEM: Voice recognition is not supported in this browser.", "ai");
   };
 }
 
 // 10. TEXT COMMAND
 if (sendBtn) {
   sendBtn.onclick = () => {
-    const command = input.value.trim();
+    const command = input?.value.trim();
     if (!command) return;
 
     add("YOU: " + command, "user");
@@ -487,12 +658,11 @@ if (sendBtn) {
   };
 }
 
-// Press Enter to send
 if (input) {
   input.addEventListener("keydown", event => {
     if (event.key === "Enter") {
       event.preventDefault();
-      sendBtn.click();
+      sendBtn?.click();
     }
   });
 }
@@ -504,9 +674,11 @@ if (clearBtn) {
 
     MEMORY = [];
     saveMemory();
-    chat.innerHTML = "";
+
+    if (chat) chat.innerHTML = "";
+
     add("SYSTEM: Memory cleared.", "ai");
   };
 }
 
-console.log("J.A.R.V.I.S Episode 05 + 06 Loaded Successfully.");
+console.log("J.A.R.V.I.S MOBILE EDITION: SYSTEM ONLINE");
