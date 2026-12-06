@@ -1,288 +1,448 @@
 
-// =====================================
-// J.A.R.V.I.S MOBILE EDITION
-// TELUGU AI VOICE ASSISTANT
-// =====================================
+// ==========================================
+// J.A.R.V.I.S - EPISODE 05
+// MEMORY + THE EYES
+// ==========================================
 
-// 1. API KEY
+// 1. API KEY & SMART MODELS
+
 let API_KEY = localStorage.getItem("jarvis_key");
 
 if (!API_KEY) {
-    API_KEY = prompt("Enter Gemini API Key:");
+  API_KEY = prompt("Enter your Gemini API Key:");
 
-    if (API_KEY) {
-        localStorage.setItem("jarvis_key", API_KEY);
-    }
+  if (API_KEY) {
+    localStorage.setItem("jarvis_key", API_KEY);
+  }
 }
 
-// 2. ELEMENTS
+const MODELS = [
+  "gemini-3.5-flash",
+  "gemini-3.1-flash-lite",
+  "gemini-flash-latest"
+];
+
+// 2. MEMORY SYSTEM
+
+let MEMORY = [];
+
+try {
+  MEMORY = JSON.parse(
+    localStorage.getItem("jarvis_memory") || "[]"
+  );
+
+  if (!Array.isArray(MEMORY)) MEMORY = [];
+} catch (error) {
+  MEMORY = [];
+}
+
+function saveMemory() {
+  localStorage.setItem(
+    "jarvis_memory",
+    JSON.stringify(MEMORY)
+  );
+}
+
+// 3. HTML ELEMENTS
+
 const chat = document.getElementById("chat");
 const input = document.getElementById("msg");
-const sendBtn = document.getElementById("send");
 const micBtn = document.getElementById("mic-btn");
-const voiceBtn = document.getElementById("voice-toggle");
+const clearBtn = document.getElementById("clear-btn");
+const camBtn = document.getElementById("cam-btn");
+const imgInput = document.getElementById("img-input");
 
-let voiceEnabled = true;
-let busy = false;
+// Restore previous conversations
 
-// 3. DISPLAY CHAT
-function add(text, type = "ai") {
-    const div = document.createElement("div");
-    div.className = "msg " + type;
-    div.textContent = text;
+MEMORY.forEach(m => {
+  add(
+    (m.role === "user" ? "YOU: " : "J.A.R.V.I.S: ") + m.text,
+    m.role === "user" ? "user" : "ai"
+  );
+});
 
-    chat.appendChild(div);
-    chat.scrollTop = chat.scrollHeight;
+// 4. GEMINI BRAIN WITH MEMORY
 
-    return div;
-}
-
-// 4. GEMINI AI
 async function callGemini(promptText) {
 
-    if (!API_KEY) {
-        throw new Error("API key missing. Refresh and enter your key.");
-    }
+  const contents = MEMORY.slice(-12).map(m => ({
+    role: m.role,
+    parts: [{ text: m.text }]
+  }));
 
-    const response = await fetch(
-        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=" + encodeURIComponent(API_KEY),
-        {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                systemInstruction: {
-                    parts: [{
-                        text: `You are J.A.R.V.I.S, a friendly Telugu assistant.
+  contents.push({
+    role: "user",
+    parts: [{ text: promptText }]
+  });
 
-Always reply in natural Telugu using English alphabet only.
-Use Roman Telugu.
-Never use Devanagari, Hindi or Marathi.
-Example: Namaskaram! Meeru ela unnaru?
-Understand Telugu and English.
-Be friendly, intelligent and helpful.`
-                    }]
-                },
-                contents: [{
-                    role: "user",
-                    parts: [{
-                        text: promptText
-                    }]
-                }]
-            })
-        }
-    );
+  let lastError;
 
-    const data = await response.json();
-
-    if (!response.ok) {
-        throw new Error(
-            data.error?.message || "Gemini API error"
-        );
-    }
-
-    const answer = data.candidates?.[0]?.content?.parts
-        ?.map(part => part.text || "")
-        .join("");
-
-    if (!answer) {
-        throw new Error("AI returned an empty response.");
-    }
-
-    return answer;
-}
-
-// 5. ASK JARVIS
-async function askGemini(promptText) {
-
-    if (busy) return;
-
-    busy = true;
-
-    const message = add(
-        "J.A.R.V.I.S: Thinking...",
-        "ai"
-    );
-
-    if (sendBtn) sendBtn.disabled = true;
-
+  for (const model of MODELS) {
     try {
-        const reply = await callGemini(promptText);
 
-        message.textContent = "J.A.R.V.I.S: " + reply;
-
-        if (voiceEnabled) {
-            speak(reply);
+      const response = await fetch(
+        "https://generativelanguage.googleapis.com/v1beta/models/" +
+        model + ":generateContent?key=" +
+        encodeURIComponent(API_KEY),
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            contents: contents
+          })
         }
+      );
+
+      const data = await response.json();
+
+      if (data.error) {
+        lastError = new Error(data.error.message);
+
+        if (
+          /high demand|temporar|quota|rate|unavailable|deprecated/i
+          .test(data.error.message)
+        ) {
+          continue;
+        }
+
+        throw lastError;
+      }
+
+      const reply =
+        data.candidates?.[0]?.content?.parts
+          ?.map(part => part.text || "")
+          .join("")
+          .trim();
+
+      if (!reply) {
+        throw new Error("No response from Gemini.");
+      }
+
+      return reply;
 
     } catch (error) {
-
-        message.textContent =
-            "J.A.R.V.I.S ERROR: " + error.message;
-
-        console.error(error);
-
-    } finally {
-        busy = false;
-        if (sendBtn) sendBtn.disabled = false;
+      lastError = error;
     }
+  }
+
+  throw lastError || new Error("All Gemini models failed.");
 }
 
-// 6. SEND TEXT
-function sendMessage() {
+// 5. ASK GEMINI
 
-    if (!input) return;
+async function askGemini(promptText) {
 
-    const text = input.value.trim();
+  const thinking = add(
+    "J.A.R.V.I.S: Thinking...",
+    "ai"
+  );
 
-    if (!text || busy) return;
+  try {
+
+    const reply = await callGemini(promptText);
+
+    MEMORY.push(
+      { role: "user", text: promptText },
+      { role: "model", text: reply }
+    );
+
+    MEMORY = MEMORY.slice(-100);
+
+    saveMemory();
+
+    thinking.innerText = "J.A.R.V.I.S: " + reply;
+
+    speak(reply);
+
+  } catch (error) {
+
+    thinking.innerText =
+      "J.A.R.V.I.S: ERROR - " + error.message;
+
+    thinking.classList.add("error");
+  }
+}
+
+// 6. VISION ENGINE - THE EYES
+
+if (camBtn && imgInput) {
+
+  camBtn.onclick = () => {
+    imgInput.click();
+  };
+
+  imgInput.onchange = () => {
+
+    const file = imgInput.files[0];
+
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      add("Please select a valid image.", "error");
+      imgInput.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      add("Image must be smaller than 5 MB.", "error");
+      imgInput.value = "";
+      return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = () => {
+
+      const base64 = reader.result.split(",")[1];
+
+      const question =
+        input.value.trim() || "What do you see? Describe briefly.";
+
+      add("YOU: [IMAGE] " + question, "user");
+
+      input.value = "";
+
+      askVision(base64, file.type, question);
+    };
+
+    reader.onerror = () => {
+      add("Unable to read this image.", "error");
+    };
+
+    reader.readAsDataURL(file);
+  };
+}
+
+async function askVision(base64, mime, question) {
+
+  const thinking = add(
+    "J.A.R.V.I.S: Analyzing image...",
+    "ai"
+  );
+
+  let lastError;
+
+  for (const model of MODELS) {
+
+    try {
+
+      const response = await fetch(
+        "https://generativelanguage.googleapis.com/v1beta/models/" +
+        model + ":generateContent?key=" +
+        encodeURIComponent(API_KEY),
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: question },
+                {
+                  inline_data: {
+                    mime_type: mime,
+                    data: base64
+                  }
+                }
+              ]
+            }]
+          })
+        }
+      );
+
+      const data = await response.json();
+
+      if (data.error) {
+
+        lastError = new Error(data.error.message);
+
+        if (
+          /high demand|temporar|quota|rate|unavailable|deprecated/i
+          .test(data.error.message)
+        ) {
+          continue;
+        }
+
+        throw lastError;
+      }
+
+      const reply =
+        data.candidates?.[0]?.content?.parts
+          ?.map(part => part.text || "")
+          .join("")
+          .trim();
+
+      if (!reply) {
+        throw new Error("No image analysis response.");
+      }
+
+      thinking.innerText = "J.A.R.V.I.S: " + reply;
+
+      speak(reply);
+
+      return;
+
+    } catch (error) {
+      lastError = error;
+    }
+  }
+
+  thinking.innerText =
+    "J.A.R.V.I.S: ERROR - " +
+    (lastError?.message || "Vision failed.");
+
+  thinking.classList.add("error");
+  imgInput.value = "";
+}
+
+// 7. VOICE INPUT
+
+const SR =
+  window.SpeechRecognition ||
+  window.webkitSpeechRecognition;
+
+if (SR && micBtn) {
+
+  const rec = new SR();
+
+  rec.lang = "en-US";
+
+  rec.onresult = event => {
+
+    const text =
+      event.results[0][0].transcript;
 
     add("YOU: " + text, "user");
 
-    input.value = "";
-
     askGemini(text);
+  };
+
+  rec.onerror = event => {
+    add("Voice error: " + event.error, "error");
+  };
+
+  micBtn.onclick = () => {
+
+    try {
+      rec.start();
+      micBtn.innerText = "LISTENING...";
+    } catch (error) {
+      add("Microphone is already active.", "error");
+    }
+  };
+
+  rec.onend = () => {
+    micBtn.innerText = "🎙️";
+  };
 }
 
-if (sendBtn) {
-    sendBtn.addEventListener("click", sendMessage);
-}
+// 8. VOICE OUTPUT
 
-if (input) {
-    input.addEventListener("keydown", function(event) {
-        if (event.key === "Enter") {
-            event.preventDefault();
-            sendMessage();
-        }
-    });
-}
-
-// 7. TELUGU SPEECH RECOGNITION
-const SpeechRecognition =
-    window.SpeechRecognition ||
-    window.webkitSpeechRecognition;
-
-let recognition = null;
-let listening = false;
-
-if (SpeechRecognition) {
-
-    recognition = new SpeechRecognition();
-
-    recognition.lang = "te-IN";
-    recognition.continuous = false;
-    recognition.interimResults = false;
-
-    recognition.onstart = function() {
-        listening = true;
-        if (micBtn) micBtn.textContent = "🔴";
-    };
-
-    recognition.onresult = function(event) {
-
-        const spokenText =
-            event.results[0][0].transcript;
-
-        if (input) input.value = spokenText;
-
-        add("YOU: " + spokenText, "user");
-
-        askGemini(spokenText);
-    };
-
-    recognition.onerror = function(event) {
-
-        add("MIC ERROR: " + event.error, "ai");
-    };
-
-    recognition.onend = function() {
-
-        listening = false;
-
-        if (micBtn) micBtn.textContent = "🎙️";
-    };
-}
-
-// 8. MICROPHONE BUTTON
-if (micBtn) {
-
-    micBtn.addEventListener("click", function() {
-
-        if (!recognition) {
-            add(
-                "Speech recognition is not supported. Try Chrome.",
-                "ai"
-            );
-            return;
-        }
-
-        if (listening) return;
-
-        try {
-            recognition.start();
-        } catch (error) {
-            add("MIC ERROR: " + error.message, "ai");
-        }
-    });
-}
-
-// 9. TELUGU TEXT TO SPEECH
 let voices = [];
 
 function loadVoices() {
-    voices = speechSynthesis.getVoices();
+  voices = speechSynthesis.getVoices();
 }
 
+loadVoices();
+
 if ("speechSynthesis" in window) {
-
-    loadVoices();
-
-    speechSynthesis.onvoiceschanged = loadVoices;
+  speechSynthesis.onvoiceschanged = loadVoices;
 }
 
 function speak(text) {
 
-    if (!voiceEnabled || !("speechSynthesis" in window)) {
-        return;
-    }
+  if (!("speechSynthesis" in window)) return;
 
-    speechSynthesis.cancel();
+  speechSynthesis.cancel();
 
-    const utterance =
-        new SpeechSynthesisUtterance(text);
+  const utterance =
+    new SpeechSynthesisUtterance(text);
 
-    utterance.lang = "te-IN";
-    utterance.rate = 0.88;
-    utterance.pitch = 1.12;
-    utterance.volume = 1;
+  utterance.rate = 1.05;
+  utterance.pitch = 0.85;
 
-    const teluguVoice = voices.find(v =>
-        v.lang.toLowerCase().startsWith("te")
-    );
+  const voice = voices.find(v =>
+    v.lang.startsWith("en")
+  );
 
-    if (teluguVoice) {
-        utterance.voice = teluguVoice;
-    }
+  if (voice) utterance.voice = voice;
 
-    speechSynthesis.speak(utterance);
+  speechSynthesis.speak(utterance);
 }
 
-// 10. VOICE ON/OFF
-if (voiceBtn) {
+// 9. SEND MESSAGE
 
-    voiceBtn.addEventListener("click", function() {
+document.getElementById("send").onclick = () => {
 
-        voiceEnabled = !voiceEnabled;
+  const text = input.value.trim();
 
-        voiceBtn.textContent = voiceEnabled
-            ? "◉ VOICE ON"
-            : "◉ VOICE OFF";
+  if (!text) return;
 
-        if (!voiceEnabled) {
-            speechSynthesis.cancel();
-        }
-    });
+  add("YOU: " + text, "user");
+
+  input.value = "";
+
+  askGemini(text);
+};
+
+input.addEventListener("keydown", event => {
+  if (event.key === "Enter") {
+    document.getElementById("send").click();
+  }
+});
+
+// 10. CLEAR MEMORY
+
+if (clearBtn) {
+
+  clearBtn.onclick = () => {
+
+    if (!confirm("Clear all J.A.R.V.I.S memories?")) {
+      return;
+    }
+
+    MEMORY = [];
+
+    saveMemory();
+
+    chat.innerHTML = "";
+
+    add("SYSTEM: Memory cleared.", "ai");
+
+    if ("speechSynthesis" in window) {
+      speechSynthesis.cancel();
+    }
+  };
 }
 
-console.log("J.A.R.V.I.S SYSTEM READY");
+// 11. CHAT MESSAGE FUNCTION
+
+function add(text, type) {
+
+  const div = document.createElement("div");
+
+  div.className = "msg " + type;
+
+  div.innerText = text;
+
+  chat.appendChild(div);
+
+  chat.scrollTop = chat.scrollHeight;
+
+  return div;
+}
+
+// 12. SYSTEM STARTUP
+
+console.log(
+  "J.A.R.V.I.S Episode 05: Memory + Vision Loaded."
+);
+
+add(
+  "J.A.R.V.I.S: Memory and Vision systems initialized.",
+  "ai"
+);
