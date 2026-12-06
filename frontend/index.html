@@ -1,32 +1,395 @@
+
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>J.A.R.V.I.S</title>
-<link rel="stylesheet" href="style.css">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>J.A.R.V.I.S Mobile Edition</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: #020912;
+    color: #b9f5ff;
+    font-family: Arial, sans-serif;
+    min-height: 100vh;
+    padding: 25px 18px;
+}
+
+.container {
+    max-width: 650px;
+    margin: auto;
+}
+
+header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #07516a;
+    padding-bottom: 25px;
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.logo-box {
+    border: 2px solid #00cfff;
+    color: #00d9ff;
+    padding: 12px 20px;
+    font-size: 35px;
+    font-weight: bold;
+    box-shadow: 0 0 15px #00bfff;
+}
+
+.logo h1 {
+    color: #00d9ff;
+    letter-spacing: 5px;
+    font-size: 25px;
+}
+
+.logo p {
+    font-size: 9px;
+    letter-spacing: 2px;
+    margin-top: 7px;
+    color: #91a9b9;
+}
+
+.online {
+    color: #00ffc3;
+    font-size: 12px;
+    letter-spacing: 2px;
+    font-weight: bold;
+}
+
+.section-title {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 35px;
+    font-size: 13px;
+    letter-spacing: 3px;
+}
+
+.cyan {
+    color: #00dfff;
+}
+
+.core {
+    height: 390px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+}
+
+.reactor {
+    width: 245px;
+    height: 245px;
+    border: 2px solid #007da8;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 30px #00bfff,
+                inset 0 0 35px #006b9c;
+    position: relative;
+    animation: glow 3s infinite alternate;
+}
+
+.reactor::before {
+    content: "";
+    position: absolute;
+    inset: 17px;
+    border: 2px dashed #00cfff;
+    border-radius: 50%;
+    animation: rotate 15s linear infinite;
+}
+
+.reactor::after {
+    content: "";
+    position: absolute;
+    inset: 38px;
+    border: 2px solid #00cfff;
+    border-radius: 50%;
+}
+
+.core-inner {
+    text-align: center;
+    z-index: 2;
+}
+
+.core-inner h2 {
+    font-size: 65px;
+    color: white;
+    text-shadow: 0 0 25px #00cfff;
+}
+
+.core-inner p {
+    letter-spacing: 4px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.core-inner small {
+    display: block;
+    margin-top: 12px;
+    letter-spacing: 2px;
+}
+
+@keyframes rotate {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes glow {
+    from { box-shadow: 0 0 15px #008cff; }
+    to { box-shadow: 0 0 45px #00dfff; }
+}
+
+.command-status {
+    margin-top: 35px;
+    color: #00ffc3;
+    letter-spacing: 3px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.status-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border-top: 1px solid #07516a;
+    border-bottom: 1px solid #07516a;
+    padding: 22px 0;
+    text-align: center;
+}
+
+.status-grid div {
+    border-right: 1px solid #07516a;
+}
+
+.status-grid div:last-child {
+    border: none;
+}
+
+.status-grid small {
+    display: block;
+    letter-spacing: 3px;
+    color: #829cac;
+}
+
+.status-grid strong {
+    display: block;
+    color: #00dfff;
+    margin-top: 12px;
+}
+
+.communication {
+    border: 1px solid #087da5;
+    margin-top: 35px;
+    padding: 22px;
+    position: relative;
+    box-shadow: 0 0 15px #00364e;
+}
+
+.communication::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 25px;
+    width: 60px;
+    height: 5px;
+    background: #00dfff;
+    box-shadow: 0 0 15px #00dfff;
+}
+
+.comm-heading {
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 1px solid #07516a;
+    padding-bottom: 20px;
+    font-size: 13px;
+    letter-spacing: 2px;
+}
+
+#chat {
+    height: 220px;
+    overflow-y: auto;
+    margin: 25px 0;
+}
+
+.msg {
+    padding: 18px;
+    margin-bottom: 12px;
+    line-height: 1.6;
+    border-left: 3px solid #00dfff;
+    background: #052033;
+    overflow-wrap: anywhere;
+}
+
+.msg.user {
+    border-left-color: #00ffc3;
+}
+
+.msg.ai {
+    border-left-color: #00dfff;
+}
+
+.input-area {
+    display: flex;
+    gap: 10px;
+    border: 1px solid #087da5;
+    padding: 10px;
+}
+
+#msg {
+    min-width: 0;
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: white;
+    font-size: 15px;
+}
+
+button {
+    background: #052c45;
+    border: 1px solid #00cfff;
+    color: #00dfff;
+    padding: 12px 18px;
+    font-size: 19px;
+    cursor: pointer;
+    box-shadow: 0 0 10px #006b9c;
+}
+
+button:active {
+    background: #007da8;
+}
+
+.bottom-status {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 25px;
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: #00dfff;
+}
+
+.voice-toggle {
+    font-size: 12px;
+    padding: 12px;
+}
+
+footer {
+    margin-top: 100px;
+    display: flex;
+    justify-content: space-between;
+    color: #526c7c;
+    font-size: 10px;
+    letter-spacing: 2px;
+}
+
+@media(max-width: 380px) {
+    .logo h1 { font-size: 19px; }
+    .online { font-size: 9px; }
+    .reactor { width: 210px; height: 210px; }
+    .communication { padding: 14px; }
+    button { padding: 10px; }
+}
+</style>
 </head>
+
 <body>
- <header><h1>J.A.R.V.I.S</h1><p>MOBILE EDITION</p></header>
- <div class="core">
- <div class="ring r1"></div>
- <div class="ring r2"></div>
- <div class="center"></div>
- </div>
- <p class="core-text">CORE ACTIVE</p>
- <div class="status">
- <h2>SYSTEM STATUS</h2>
- <div class="row"><span>AI CORE</span><b class="on">● ONLINE</b></div>
- <div class="row"><span>NETWORK</span><b class="on">● ONLINE</b></div>
- <div class="row"><span>VOICE</span><b class="off">○ LOCKED</b></div>
- <div class="row"><span>MEMORY</span><b class="off">○ LOCKED</b></div>
- </div>
- <div class="chat" id="chat"></div>
- <div class="input-area">
- <input id="msg" placeholder="Ask J.A.R.V.I.S...">
- <button id="send">SEND</button>
- <button id="mic-btn">🎙️</button>
- </div>
- <script src="script.js"></script>
+<div class="container">
+
+<header>
+    <div class="logo">
+        <div class="logo-box">J</div>
+        <div>
+            <h1>J.A.R.V.I.S</h1>
+            <p>JUST A RATHER VERY INTELLIGENT SYSTEM</p>
+        </div>
+    </div>
+    <div class="online">● SYSTEM<br>ONLINE</div>
+</header>
+
+<div class="section-title">
+    <strong>AI CORE INTERFACE</strong>
+    <strong class="cyan">MIC-01</strong>
+</div>
+
+<section class="core">
+    <div class="reactor">
+        <div class="core-inner">
+            <h2>J</h2>
+            <p>JARVIS</p>
+            <small>AI CORE ACTIVE</small>
+        </div>
+    </div>
+
+    <div class="command-status">
+        ● AWAITING YOUR COMMAND
+    </div>
+</section>
+
+<div class="status-grid">
+    <div>
+        <small>SYSTEM</small>
+        <strong>ONLINE</strong>
+    </div>
+    <div>
+        <small>VOICE</small>
+        <strong>READY</strong>
+    </div>
+    <div>
+        <small>AI LINK</small>
+        <strong>ACTIVE</strong>
+    </div>
+</div>
+
+<section class="communication">
+
+    <div class="comm-heading">
+        <strong>● COMMUNICATION CHANNEL</strong>
+        <span>CH-01</span>
+    </div>
+
+    <div id="chat">
+        <div class="msg ai">
+            Hello! I am JARVIS. Ready to assist you.
+        </div>
+    </div>
+
+    <div class="input-area">
+        <input id="msg" type="text"
+        placeholder="Enter your command...">
+
+        <button id="mic-btn">🎙️</button>
+
+        <button id="send">➤</button>
+    </div>
+
+    <div class="bottom-status">
+        <span>VOICE SYSTEM READY</span>
+        <button class="voice-toggle"
+        id="voice-toggle">◉ VOICE ON</button>
+    </div>
+
+</section>
+
+<footer>
+    <span>STARK INDUSTRIES TECHNOLOGY</span>
+    <span>JARVIS AI · V1.0</span>
+</footer>
+
+</div>
+
+<script src="script.js"></script>
 </body>
-</html> 
+</html>
